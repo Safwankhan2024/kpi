@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Map CSV Fields {{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Step 2 of 3</p>
+    <h1>Map CSV Columns</h1>
+    <p>Import Job #{{ import_job.id }} for <strong>{{ import_job.kpi_measurement.name }}</strong></p>
+
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:project-data-entry' slug=project.slug %}">Back to Upload</a>
+        <a class="ghost-button" href="{% url 'projects:project-data-entry-preview' slug=project.slug job_id=import_job.id %}">Go to Preview</a>
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Detected CSV Headers</h2>
+    {% if csv_headers %}
+        <div class="quick-links">
+            {% for header in csv_headers %}
+                <span class="status-pill">{{ header }}</span>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty-state">No headers detected in this file.</p>
+    {% endif %}
+</section>
+
+<section class="page-card">
+    <h2>Field Mapping</h2>
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% if mapping_form.non_field_errors %}
+            <div class="form-errors">
+                {{ mapping_form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for field in mapping_form %}
+            <div class="field-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <small class="auth-help">{{ field.help_text }}</small>
+                {% endif %}
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <button class="primary-button" type="submit">Save Mapping and Run Dry Run</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}KPIs — {{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">{{ project.name }}</p>
+    <h1>KPI Measurements</h1>
+    <p>KPI measurements define what is tracked in this project. Each KPI is linked to a formula and has field definitions that map to imported data.</p>
+    <div class="quick-links">
+        {% if can_manage_projects %}
+            <a class="primary-button" href="{% url 'projects:kpi-measurement-create' slug=project.slug %}">New KPI</a>
+        {% endif %}
+        <a class="ghost-button" href="{% url 'projects:project-detail' slug=project.slug %}">Back to Project</a>
+    </div>
+</section>
+
+<section class="page-card">
+    {% if kpis %}
+        <table class="project-list">
+            <thead>
+                <tr>
+                    <th>KPI Name</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th>Formula</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for kpi in kpis %}
+                    <tr>
+                        <td>
+                            <strong>{{ kpi.name }}</strong>
+                            {% if kpi.description %}
+                                <p>{{ kpi.description|truncatechars:90 }}</p>
+                            {% endif %}
+                        </td>
+                        <td>{{ kpi.category|default:"—" }}</td>
+                        <td>{{ kpi.unit|default:"—" }}</td>
+                        <td>{{ kpi.formula.name }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">No KPI measurements have been defined for this project yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+<header class="site-header">
+    <div class="brand-block">
+        <p class="eyebrow">KPI Tracker</p>
+        <a class="brand-title" href="{% url 'projects:dashboard' %}">KPI Tracker</a>
+    </div>
+    <nav class="main-nav" aria-label="Primary">
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'projects:dashboard' %}">Dashboard</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'project-list' %}is-active{% endif %}" href="{% url 'projects:project-list' %}">Projects</a>
+        {% if can_manage_projects %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'project-create' %}is-active{% endif %}" href="{% url 'projects:project-create' %}">New Project</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'formula-list' %}is-active{% endif %}" href="{% url 'projects:formula-list' %}">Formulas</a>
+        {% endif %}
+        {% if user.is_staff or user.role == 'ADMIN' %}
+            <a class="nav-link" href="/admin/">Admin</a>
+        {% endif %}
+    </nav>
+    <div class="user-pill">
+        <span>{{ request.user.get_full_name|default:request.user.username }}</span>
+        <small>{{ request.user.get_role_display }}</small>
+    </div>
+    <form method="post" action="{% url 'projects:logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="ghost-button">Logout</button>
+    </form>
+</header>

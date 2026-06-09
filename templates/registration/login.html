@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Login | KPI Tracker{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-panel">
+        <p class="eyebrow">KPI Access</p>
+        <h1>Welcome to the KPI Tracker Portal</h1>
+        <p class="auth-note">Sign in with your assigned account to access role-based dashboards and data workflows.</p>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="field-group">
+                <label for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+
+            <div class="field-group">
+                <label for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+
+            <button type="submit" class="primary-button">Sign In</button>
+            <p class="auth-help">Need account support? Contact your KPI administrator.</p>
+        </form>
+    </div>
+
+    <aside class="auth-sidecard">
+        <h2>Platform Highlights</h2>
+        <ul>
+            <li>Role-scoped dashboards for Admin, Manager, Data Entry, and Viewer users</li>
+            <li>Project-focused KPI measurement tracking</li>
+            <li>Import workflow support and data validation visibility</li>
+        </ul>
+    </aside>
+</section>
+{% endblock %}

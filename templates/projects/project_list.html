@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Projects | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Portfolio</p>
+    <h1>Projects</h1>
+    <p>Projects shown here are filtered by your role and assignments.</p>
+    {% if can_manage_projects %}
+        <div class="quick-links">
+            <a class="primary-button" href="{% url 'projects:project-create' %}">New Project</a>
+        </div>
+    {% endif %}
+</section>
+
+<section class="page-card">
+    {% if projects %}
+        <table class="project-list">
+            <thead>
+                <tr>
+                    <th>Project</th>
+                    <th>Status</th>
+                    <th>KPIs</th>
+                    <th>Members</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects %}
+                    <tr>
+                        <td>
+                            <strong>{{ project.name }}</strong>
+                            {% if project.description %}
+                                <p>{{ project.description|truncatechars:90 }}</p>
+                            {% endif %}
+                        </td>
+                        <td><span class="status-pill">{{ project.get_status_display }}</span></td>
+                        <td>{{ project.kpi_total }}</td>
+                        <td>{{ project.member_total }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                <a class="ghost-button" href="{% url 'projects:project-detail' slug=project.slug %}">Overview</a>
+                                {% if can_submit_data %}
+                                    <a class="secondary-button" href="{% url 'projects:project-data-entry' slug=project.slug %}">Data Entry</a>
+                                {% endif %}
+                                {% if can_manage_projects %}
+                                    <a class="secondary-button" href="{% url 'projects:project-manage' slug=project.slug %}">Manage</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">There are no projects available for your account right now.</p>
+    {% endif %}
+</section>
+{% endblock %}

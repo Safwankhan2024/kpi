@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}KPI Formulas | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Formula Library</p>
+    <h1>KPI Formulas</h1>
+    <p>Reusable calculation formulas used across KPI measurements. Formulas define the math that turns raw field values into KPI results.</p>
+    <div class="quick-links">
+        <a class="primary-button" href="{% url 'projects:formula-create' %}">New Formula</a>
+        <a class="ghost-button" href="{% url 'projects:project-list' %}">Back to Projects</a>
+    </div>
+</section>
+
+<section class="page-card">
+    {% if formulas %}
+        <table class="project-list">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for formula in formulas %}
+                    <tr>
+                        <td><strong>{{ formula.name }}</strong></td>
+                        <td>{{ formula.description|truncatechars:120 }}</td>
+                        <td>{{ formula.created_at|date:"M j, Y" }}</td>
+                        <td>{{ formula.updated_at|date:"M j, Y" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">No formulas have been created yet. Use the button above to add the first one.</p>
+    {% endif %}
+</section>
+{% endblock %}

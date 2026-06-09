@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Project Overview</p>
+    <h1>{{ project.name }}</h1>
+    <p>{{ project.description|default:"No project description has been provided yet." }}</p>
+    <p><span class="status-pill">{{ project.get_status_display }}</span></p>
+
+    <div class="quick-links">
+        <a class="secondary-button" href="{% url 'projects:project-dashboard' slug=project.slug %}">Open Interactive Dashboard</a>
+        {% if can_submit_data %}
+            <a class="primary-button" href="{% url 'projects:project-data-entry' slug=project.slug %}">Go to Data Entry Workspace</a>
+        {% endif %}
+        {% if can_manage_projects %}
+            <a class="secondary-button" href="{% url 'projects:project-manage' slug=project.slug %}">Go to Management Workspace</a>
+            <a class="secondary-button" href="{% url 'projects:kpi-measurement-list' slug=project.slug %}">Manage KPIs</a>
+        {% endif %}
+        <a class="ghost-button" href="{% url 'projects:project-list' %}">Back to Projects</a>
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Project Snapshot</h2>
+    <div class="stat-grid">
+        <article class="stat-tile">
+            <p>KPIs</p>
+            <span class="stat-value">{{ kpis|length }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Total Data Records</p>
+            <span class="stat-value">{{ data_record_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Validated Records</p>
+            <span class="stat-value">{{ validated_record_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Import Jobs</p>
+            <span class="stat-value">{{ import_job_count }}</span>
+        </article>
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>KPI Measurements</h2>
+    {% if can_manage_projects %}
+        <div class="quick-links" style="margin-bottom:12px">
+            <a class="primary-button" href="{% url 'projects:kpi-measurement-create' slug=project.slug %}">Add KPI</a>
+            {% if kpis %}
+                <a class="ghost-button" href="{% url 'projects:kpi-measurement-list' slug=project.slug %}">View All KPIs</a>
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if kpis %}
+        <table class="project-list">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th>Formula</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for kpi in kpis %}
+                    <tr>
+                        <td>{{ kpi.name }}</td>
+                        <td>{{ kpi.category|default:"-" }}</td>
+                        <td>{{ kpi.unit|default:"-" }}</td>
+                        <td>{{ kpi.formula.name }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">No KPIs are configured for this project yet.</p>
+    {% endif %}
+</section>
+
+{% if chart_data %}
+<section class="page-card">
+    <h2>KPI Performance Charts</h2>
+    <div class="chart-grid">
+        {% for chart in chart_data %}
+            <div class="chart-card">
+                <h3>{{ chart.kpi.name }}</h3>
+                <p class="chart-subtitle">{{ chart.kpi.category|default:"" }} {% if chart.kpi.unit %}({{ chart.kpi.unit }}){% endif %}</p>
+                
+                {% if chart.period_series.has_series %}
+                    <div class="chart-container">
+                        <canvas id="period-chart-{{ forloop.counter }}"></canvas>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No validated data available for charting.</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% for chart in chart_data %}
+        {% if chart.period_series.has_series %}
+            (function() {
+                const ctx = document.getElementById('period-chart-{{ forloop.counter }}');
+                if (!ctx) return;
+                
+                const seriesData = {{ chart.period_series.series|safe }};
+                const labels = seriesData.map(d => d.period);
+                const values = seriesData.map(d => parseFloat(d.average_value) || 0);
+                
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '{{ chart.kpi.name }} ({{ chart.kpi.unit|default:"" }})',
+                            data: values,
+                            borderColor: '#057a55',
+                            backgroundColor: 'rgba(5, 122, 85, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '{{ chart.kpi.unit|default:"Value" }}'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Period'
+                                }
+                            }
+                        }
+                    }
+                });
+            })();
+        {% endif %}
+    {% endfor %}
+});
+</script>
+{% endif %}
+{% endblock %}

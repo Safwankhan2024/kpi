@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}New Project | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Manager Workspace</p>
+    <h1>Create a New Project</h1>
+    <p>Set up a new KPI project. Projects start as Drafts and appear in the portfolio once set to Active.</p>
+
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:project-list' %}">Back to Projects</a>
+    </div>
+</section>
+
+<section class="page-card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="field-group">
+            <label for="{{ form.name.id_for_label }}">Project Name</label>
+            {{ form.name }}
+            {% if form.name.help_text %}
+                <small>{{ form.name.help_text }}</small>
+            {% endif %}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {% if form.description.help_text %}
+                <small>{{ form.description.help_text }}</small>
+            {% endif %}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.status.id_for_label }}">Status</label>
+            {{ form.status }}
+            {% if form.status.help_text %}
+                <small>{{ form.status.help_text }}</small>
+            {% endif %}
+            {{ form.status.errors }}
+        </div>
+
+        <button type="submit" class="primary-button">Create Project</button>
+    </form>
+</section>
+{% endblock %}

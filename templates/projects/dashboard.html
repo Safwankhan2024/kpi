@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Role-Based Workspace</p>
+    <h1>Welcome {{ request.user.get_full_name|default:request.user.username }}</h1>
+    <p>You are signed in as <span class="role-chip">{{ user_role_label }}</span>.</p>
+
+    <div class="stat-grid">
+        <article class="stat-tile">
+            <p>Projects in Scope</p>
+            <span class="stat-value">{{ project_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Active Projects</p>
+            <span class="stat-value">{{ active_project_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>KPIs Available</p>
+            <span class="stat-value">{{ kpi_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Pending Records</p>
+            <span class="stat-value">{{ pending_record_count }}</span>
+        </article>
+        <article class="stat-tile">
+            <p>Running Imports</p>
+            <span class="stat-value">{{ running_import_count }}</span>
+        </article>
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Quick Actions</h2>
+    <div class="quick-links">
+        <a class="primary-button" href="{% url 'projects:project-list' %}">Browse Projects</a>
+        {% if can_submit_data %}
+            <a class="secondary-button" href="{% url 'projects:project-list' %}">Open Data Entry Workflows</a>
+        {% endif %}
+        {% if can_manage_projects %}
+            <a class="secondary-button" href="{% url 'projects:project-list' %}">Open Project Management</a>
+        {% endif %}
+        {% if is_admin or request.user.is_staff %}
+            <a class="ghost-button" href="/admin/">Open Django Admin</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Recently Updated Projects</h2>
+    {% if recent_projects %}
+        <div class="inline-actions">
+            {% for project in recent_projects %}
+                <a class="ghost-button" href="{% url 'projects:project-detail' slug=project.slug %}">{{ project.name }}</a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty-state">No projects are currently assigned to your account.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Data Entry {{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Step 1 of 3</p>
+    <h1>Upload CSV for {{ project.name }}</h1>
+    <p>Each import job processes one KPI measurement. After upload, map columns and run a dry run before final confirmation.</p>
+
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:project-detail' slug=project.slug %}">Back to Project Overview</a>
+        <a class="ghost-button" href="{% url 'projects:project-list' %}">Back to Projects</a>
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Start a New CSV Import</h2>
+    <p class="auth-help">Before upload, ensure the selected KPI has exactly one field marked Entity ID and one field marked Period in Field Definitions.</p>
+    <form method="post" enctype="multipart/form-data" class="auth-form">
+        {% csrf_token %}
+        {% if upload_form.non_field_errors %}
+            <div class="form-errors">
+                {{ upload_form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="field-group">
+            <label for="{{ upload_form.kpi_measurement.id_for_label }}">{{ upload_form.kpi_measurement.label }}</label>
+            {{ upload_form.kpi_measurement }}
+            {% if upload_form.kpi_measurement.errors %}
+                {{ upload_form.kpi_measurement.errors }}
+            {% endif %}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ upload_form.source_file.id_for_label }}">{{ upload_form.source_file.label }}</label>
+            {{ upload_form.source_file }}
+            {% if upload_form.source_file.errors %}
+                {{ upload_form.source_file.errors }}
+            {% endif %}
+        </div>
+
+        <button class="primary-button" type="submit">Upload and Continue</button>
+    </form>
+</section>
+
+<section class="page-card">
+    <h2>Recent Import Jobs</h2>
+    {% if recent_import_jobs %}
+        <table class="project-list">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>KPI</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Rows</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in recent_import_jobs %}
+                    <tr>
+                        <td>{{ job.id }}</td>
+                        <td>{{ job.kpi_measurement.name }}</td>
+                        <td>{{ job.get_file_type_display }}</td>
+                        <td><span class="status-pill">{{ job.get_status_display }}</span></td>
+                        <td>{{ job.processed_rows }} / {{ job.total_rows }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                {% if job.status == 'pending_mapping' %}
+                                    <a class="secondary-button" href="{% url 'projects:project-data-entry-mapping' slug=project.slug job_id=job.id %}">Map</a>
+                                {% else %}
+                                    <a class="secondary-button" href="{% url 'projects:project-data-entry-preview' slug=project.slug job_id=job.id %}">Preview</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">No import jobs yet. Upload your first CSV to begin.</p>
+    {% endif %}
+</section>
+{% endblock %}

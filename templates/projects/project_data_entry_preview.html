@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Import Preview {{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Step 3 of 3</p>
+    <h1>Preview and Confirm Import</h1>
+    <p id="import-job-status-row">
+        Import Job #{{ import_job.id }} for <strong>{{ import_job.kpi_measurement.name }}</strong>
+        <span class="status-pill" id="import-job-status-pill">{{ import_job.get_status_display }}</span>
+    </p>
+    <p class="auth-help" id="import-job-progress-text">Processed {{ import_job.processed_rows }} of {{ import_job.total_rows }} rows.</p>
+
+    {% if import_job.error_message %}
+        <div class="form-errors" id="import-job-error">{{ import_job.error_message }}</div>
+    {% else %}
+        <div class="form-errors" id="import-job-error" hidden></div>
+    {% endif %}
+
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:project-data-entry' slug=project.slug %}">Back to Upload</a>
+        {% if can_remap %}
+            <a class="secondary-button" href="{% url 'projects:project-data-entry-mapping' slug=project.slug job_id=import_job.id %}">Edit Mapping</a>
+        {% endif %}
+        {% if can_confirm %}
+            <form method="post" action="{% url 'projects:project-data-entry-confirm' slug=project.slug job_id=import_job.id %}">
+                {% csrf_token %}
+                <button class="primary-button" type="submit">Confirm Final Import</button>
+            </form>
+        {% endif %}
+        {% if can_cancel %}
+            <form method="post" action="{% url 'projects:project-data-entry-cancel' slug=project.slug job_id=import_job.id %}">
+                {% csrf_token %}
+                <button class="ghost-button" type="submit">Cancel Import Job</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+
+<section class="page-card">
+    <h2>Dry-Run Summary</h2>
+    {% if dry_run_payload %}
+        <div class="stat-grid">
+            <article class="stat-tile">
+                <p>Total Rows</p>
+                <span class="stat-value">{{ dry_run_payload.total_rows|default:0 }}</span>
+            </article>
+            <article class="stat-tile">
+                <p>Valid Rows</p>
+                <span class="stat-value">{{ dry_run_payload.valid_rows|default:0 }}</span>
+            </article>
+            <article class="stat-tile">
+                <p>Error Rows</p>
+                <span class="stat-value">{{ dry_run_payload.error_count|default:0 }}</span>
+            </article>
+        </div>
+    {% else %}
+        <p class="empty-state">Dry run has not completed yet. Refresh this page after processing.</p>
+    {% endif %}
+</section>
+
+{% if dry_run_payload.errors %}
+<section class="page-card">
+    <h2>Row Errors</h2>
+    <table class="project-list">
+        <thead>
+            <tr>
+                <th>Row</th>
+                <th>Error</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for error in dry_run_payload.errors %}
+                <tr>
+                    <td>{{ error.row_number }}</td>
+                    <td>{{ error.message }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+{% if dry_run_payload.sample_rows %}
+<section class="page-card">
+    <h2>Preview Sample</h2>
+    <table class="project-list">
+        <thead>
+            <tr>
+                <th>Row</th>
+                <th>Mapped Values</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sample in dry_run_payload.sample_rows %}
+                <tr>
+                    <td>{{ sample.row_number }}</td>
+                    <td>
+                        {% for key, value in sample.values.items %}
+                            <div><strong>{{ key }}:</strong> {{ value|default:"-" }}</div>
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+{% if is_processing %}
+<script>
+(function () {
+    var statusUrl = "{% url 'projects:project-data-entry-status' slug=project.slug job_id=import_job.id %}";
+    var statusPill = document.getElementById("import-job-status-pill");
+    var progressText = document.getElementById("import-job-progress-text");
+    var errorBox = document.getElementById("import-job-error");
+    var intervalMs = 3000;
+
+    function updateStatus(data) {
+        if (statusPill && typeof data.status_label === "string") {
+            statusPill.textContent = data.status_label;
+        }
+
+        if (progressText) {
+            var processed = Number(data.processed_rows || 0);
+            var total = Number(data.total_rows || 0);
+            progressText.textContent = "Processed " + processed + " of " + total + " rows.";
+        }
+
+        if (!errorBox) {
+            return;
+        }
+
+        if (data.error_message) {
+            errorBox.hidden = false;
+            errorBox.textContent = data.error_message;
+        } else {
+            errorBox.hidden = true;
+            errorBox.textContent = "";
+        }
+    }
+
+    function pollStatus() {
+        var urlWithTs = statusUrl + "?ts=" + Date.now();
+
+        fetch(urlWithTs, {
+            method: "GET",
+            credentials: "same-origin",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("Failed to fetch status");
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                updateStatus(data);
+                if (data.is_processing) {
+                    window.setTimeout(pollStatus, intervalMs);
+                    return;
+                }
+
+                window.location.reload();
+            })
+            .catch(function () {
+                window.setTimeout(pollStatus, intervalMs * 2);
+            });
+    }
+
+    window.setTimeout(pollStatus, intervalMs);
+})();
+</script>
+{% endif %}
+{% endblock %}

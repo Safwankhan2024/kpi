@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}New KPI — {{ project.name }} | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">{{ project.name }}</p>
+    <h1>Create a New KPI Measurement</h1>
+    <p>Define a KPI with its metadata and field definitions. Field definitions describe the data columns that will be imported to power this KPI.</p>
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:kpi-measurement-list' slug=project.slug %}">Back to KPIs</a>
+    </div>
+</section>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    <section class="page-card">
+        <h2>KPI Metadata</h2>
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="field-group">
+            <label for="{{ form.name.id_for_label }}">KPI Name</label>
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.category.id_for_label }}">Category</label>
+            {{ form.category }}
+            {{ form.category.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.unit.id_for_label }}">Unit</label>
+            {{ form.unit }}
+            {{ form.unit.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.formula.id_for_label }}">Formula</label>
+            {{ form.formula }}
+            {{ form.formula.errors }}
+            <small>Select the formula that calculates this KPI's value from field data.</small>
+        </div>
+    </section>
+
+    <section class="page-card">
+        <h2>Field Definitions</h2>
+        <p>Add at least one field definition. Each KPI needs exactly one <strong>Entity ID</strong> field and exactly one <strong>Period</strong> field for CSV imports to work.</p>
+
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="form-errors">{{ formset.non_form_errors }}</div>
+        {% endif %}
+
+        <table class="project-list" id="field-definition-table">
+            <thead>
+                <tr>
+                    <th>Field Name</th>
+                    <th>Label</th>
+                    <th>Type</th>
+                    <th>Required</th>
+                    <th>Entity ID</th>
+                    <th>Period</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for field_form in formset %}
+                    <tr class="field-row">
+                        <td>
+                            {{ field_form.name }}
+                            {{ field_form.name.errors }}
+                        </td>
+                        <td>
+                            {{ field_form.label }}
+                            {{ field_form.label.errors }}
+                        </td>
+                        <td>
+                            {{ field_form.field_type }}
+                            {{ field_form.field_type.errors }}
+                        </td>
+                        <td style="text-align:center">
+                            {{ field_form.is_required }}
+                            {{ field_form.is_required.errors }}
+                        </td>
+                        <td style="text-align:center">
+                            {{ field_form.is_entity_id }}
+                            {{ field_form.is_entity_id.errors }}
+                            {{ field_form.id }}
+                        </td>
+                        <td style="text-align:center">
+                            {{ field_form.is_period }}
+                            {{ field_form.is_period.errors }}
+                        </td>
+                        <td></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="quick-links" style="margin-top:12px">
+            <button type="button" class="secondary-button" id="add-field-btn">+ Add Field</button>
+        </div>
+    </section>
+
+    <section class="page-card">
+        <button type="submit" class="primary-button">Create KPI</button>
+    </section>
+</form>
+
+{# Hidden empty row template for JavaScript cloning #}
+<template id="empty-field-row">
+    <tr class="field-row">
+        <td>{{ formset.empty_form.name }}{{ formset.empty_form.name.errors }}</td>
+        <td>{{ formset.empty_form.label }}{{ formset.empty_form.label.errors }}</td>
+        <td>{{ formset.empty_form.field_type }}{{ formset.empty_form.field_type.errors }}</td>
+        <td style="text-align:center">{{ formset.empty_form.is_required }}{{ formset.empty_form.is_required.errors }}</td>
+        <td style="text-align:center">{{ formset.empty_form.is_entity_id }}{{ formset.empty_form.is_entity_id.errors }}{{ formset.empty_form.id }}</td>
+        <td style="text-align:center">{{ formset.empty_form.is_period }}{{ formset.empty_form.is_period.errors }}</td>
+        <td><button type="button" class="ghost-button remove-field-btn" title="Remove this field">&times;</button></td>
+    </tr>
+</template>
+
+<script>
+(function () {
+    const tableBody = document.querySelector('#field-definition-table tbody');
+    const totalForms = document.querySelector('#id_form-TOTAL_FORMS');
+    const templateRow = document.querySelector('#empty-field-row').innerHTML;
+
+    function updateRemoveButtons() {
+        document.querySelectorAll('.remove-field-btn').forEach(function (btn) {
+            btn.onclick = function () {
+                const row = btn.closest('tr');
+                if (document.querySelectorAll('#field-definition-table tbody .field-row').length > 1) {
+                    row.remove();
+                    updateFormIndices();
+                    totalForms.value = document.querySelectorAll('#field-definition-table tbody .field-row').length;
+                }
+            };
+        });
+    }
+
+    function updateFormIndices() {
+        document.querySelectorAll('#field-definition-table tbody .field-row').forEach(function (row, index) {
+            row.querySelectorAll('input, select, textarea').forEach(function (el) {
+                if (el.name) {
+                    el.name = el.name.replace(/form-\d+-/, 'form-' + index + '-');
+                }
+                if (el.id) {
+                    el.id = el.id.replace(/form-\d+-/, 'form-' + index + '-');
+                }
+            });
+            row.querySelectorAll('label').forEach(function (label) {
+                if (label.htmlFor) {
+                    label.htmlFor = label.htmlFor.replace(/form-\d+-/, 'form-' + index + '-');
+                }
+            });
+        });
+    }
+
+    document.getElementById('add-field-btn').addEventListener('click', function () {
+        const currentCount = parseInt(totalForms.value, 10);
+        const newRowHtml = templateRow.replace(/__prefix__/g, currentCount);
+        const temp = document.createElement('tbody');
+        temp.innerHTML = newRowHtml;
+        const newRow = temp.firstElementChild;
+        tableBody.appendChild(newRow);
+        totalForms.value = currentCount + 1;
+        updateRemoveButtons();
+    });
+
+    updateRemoveButtons();
+})();
+</script>
+{% endblock %}

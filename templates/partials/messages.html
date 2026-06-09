@@ -1,0 +1,7 @@
+{% if messages %}
+    <ul class="flash-list">
+        {% for message in messages %}
+            <li class="flash-item flash-{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}

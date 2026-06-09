@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}New Formula | KPI Tracker{% endblock %}
+
+{% block content %}
+<section class="page-card">
+    <p class="eyebrow">Formula Library</p>
+    <h1>Create a New KPI Formula</h1>
+    <p>Define a reusable calculation formula. The formula logic is stored as JSON and referenced by KPI measurements to compute results from imported data fields.</p>
+    <div class="quick-links">
+        <a class="ghost-button" href="{% url 'projects:formula-list' %}">Back to Formulas</a>
+    </div>
+</section>
+
+<section class="page-card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="field-group">
+            <label for="{{ form.name.id_for_label }}">Formula Name</label>
+            {{ form.name }}
+            {% if form.name.help_text %}
+                <small>{{ form.name.help_text }}</small>
+            {% endif %}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {% if form.description.help_text %}
+                <small>{{ form.description.help_text }}</small>
+            {% endif %}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="field-group">
+            <label for="{{ form.logic.id_for_label }}">Formula Logic (JSON)</label>
+            {{ form.logic }}
+            {% if form.logic.help_text %}
+                <small>{{ form.logic.help_text }}</small>
+            {% endif %}
+            {{ form.logic.errors }}
+        </div>
+
+        <button type="submit" class="primary-button">Create Formula</button>
+    </form>
+</section>
+{% endblock %}
